@@ -2,10 +2,18 @@ resources:
 - monitor.yaml
 - prometheusrule.yaml
 
-# [PROMETHEUS-WITH-CERTS] The following patch configures the ServiceMonitor in ../prometheus
-# to securely reference certificates created and managed by cert-manager.
-# Additionally, ensure that you uncomment the [METRICS WITH CERTMANAGER] patch under config/default/kustomization.yaml
-# to mount the "metrics-server-cert" secret in the Manager Deployment.
+# [PROMETHEUS-WITH-CERTS] Optional patch to enable TLS verification on the ServiceMonitor
+# using the "metrics-server-cert" Secret (keys: ca.crt, tls.crt, tls.key).
+# This repository does not ship config/certmanager; create that Secret yourself with
+# cert-manager or another issuer for <prefix>controller-manager-metrics-service.<namespace>.svc
+# (default: ziti-operator-controller-manager-metrics-service.ziti-operator-system.svc).
+# To enable, also update config/default/kustomization.yaml:
+#   1. Uncomment - ../prometheus under resources.
+#   2. Uncomment the [METRICS-WITH-CERTS] patch (cert_metrics_manager_patch.yaml).
+#   3. Uncomment replacements and the two controller-manager-metrics-service replacement
+#      blocks under [CERTMANAGER] (at minimum their ServiceMonitor targets) so
+#      SERVICE_NAME.SERVICE_NAMESPACE.svc in monitor_tls_patch.yaml is replaced.
+# See docs/operations.md#metrics-tls-with-kustomize for full steps and verification.
 #patches:
 #  - path: monitor_tls_patch.yaml
 #    target:

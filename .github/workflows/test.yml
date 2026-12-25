@@ -24,8 +24,11 @@ jobs:
 
       - name: Running Tests
         run: |
-          go mod tidy
+          go mod tidy -diff
           make test
+
+      - name: Fail when generated files are stale
+        run: git diff --exit-code
 
       - name: Check generated docs
         run: |

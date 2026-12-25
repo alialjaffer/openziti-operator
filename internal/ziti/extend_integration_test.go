@@ -66,10 +66,4 @@ func TestExtendCertAgainstRealController(t *testing.T) {
 	if _, err := ExtendCert(next, auths[0].ID()); err != nil {
 		t.Fatalf("new identity file does not authenticate: %v", err)
 	}
-	// informational: does the old certificate still work?
-	if _, err := ExtendCert(file, auths[0].ID()); err != nil {
-		t.Logf("old certificate rejected after extend: %v", err)
-	} else {
-		t.Log("old certificate still accepted after extend")
-	}
 }

@@ -24,7 +24,10 @@ resources:
 # the webhook off, because it ships no CA injection: the ValidatingWebhookConfiguration caBundle and the
 # serving certificate must come from cert-manager or another injector.
 #- ../webhook
-# [CERTMANAGER] To enable cert-manager, uncomment all sections with 'CERTMANAGER'. 'WEBHOOK' components are required.
+# [CERTMANAGER] config/certmanager is not shipped in this repository.
+# For metrics TLS, provide the metrics-server-cert Secret yourself and see
+# docs/operations.md#metrics-tls-with-kustomize.
+# To enable cert-manager, uncomment all sections with 'CERTMANAGER'. 'WEBHOOK' components are required.
 #- ../certmanager
 # [PROMETHEUS] To enable prometheus monitor, uncomment all sections with 'PROMETHEUS'.
 #- ../prometheus

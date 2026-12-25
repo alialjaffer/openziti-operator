@@ -145,6 +145,7 @@ func (r *IngressReconciler) SetupWithManager(mgr ctrl.Manager) error {
 func (r *IngressReconciler) ingressesForService(ctx context.Context, obj client.Object) []reconcile.Request {
 	var list networkingv1.IngressList
 	if err := r.List(ctx, &list, client.InNamespace(obj.GetNamespace())); err != nil {
+		ctrl.LoggerFrom(ctx).Error(err, "Could not list ingresses for a service change, they wait for the next resync")
 		return nil
 	}
 	var out []reconcile.Request

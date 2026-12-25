@@ -330,3 +330,19 @@ func TestCAVerifiesThroughCertManagerWithoutReadingTheKey(t *testing.T) {
 		t.Errorf("the CA Secret must stay: %v", err)
 	}
 }
+
+func TestCASyncListsTheCAOnceWhenItMatches(t *testing.T) {
+	e := setupCA(t, caSecret(t, true, false), nil)
+	e.reconcile(t)
+	e.zc.Calls = nil
+	e.reconcile(t)
+	n := 0
+	for _, c := range e.zc.Calls {
+		if c == "list cas" {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("CA lists on a steady reconcile = %d, want 1; calls = %v", n, e.zc.Calls)
+	}
+}

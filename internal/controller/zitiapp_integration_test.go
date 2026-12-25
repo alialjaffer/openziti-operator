@@ -196,8 +196,12 @@ func TestZitiAppAdoptAgainstRealController(t *testing.T) {
 	kept := func() {
 		t.Helper()
 		bind, _ := real.List(t.Context(), ziti.ServicePolicies, `name="`+name+`-bind"`)
-		if len(bind) != 1 || fmt.Sprint(bind[0]["postureCheckRoles"]) != "[#mfa]" {
-			t.Errorf("adopt lost postureCheckRoles: %v (raw %#v)", len(bind), bind[0]["postureCheckRoles"])
+		if len(bind) != 1 {
+			t.Errorf("adopt lost the bind policy: %d found", len(bind))
+			return
+		}
+		if fmt.Sprint(bind[0]["postureCheckRoles"]) != "[#mfa]" {
+			t.Errorf("adopt lost postureCheckRoles: %#v", bind[0]["postureCheckRoles"])
 		}
 	}
 	kept()

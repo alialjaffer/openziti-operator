@@ -4,11 +4,16 @@ package controller
 
 import (
 	"context"
+	"errors"
+	"strings"
 	"testing"
 
+	"github.com/go-logr/logr/funcr"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
+	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	zitiv1 "github.com/aliAljaffer/openziti-operator/api/v1alpha1"
 )
@@ -32,4 +37,29 @@ func TestListRequests(t *testing.T) {
 	if len(byNS) != 2 {
 		t.Fatalf("namespace match: got %v", byNS)
 	}
+}
+
+func TestListRequestsLogsListFailure(t *testing.T) {
+	s := runtime.NewScheme()
+	_ = zitiv1.AddToScheme(s)
+	c := fake.NewClientBuilder().WithScheme(s).WithInterceptorFuncs(interceptor.Funcs{
+		List: func(context.Context, client.WithWatch, client.ObjectList, ...client.ListOption) error {
+			return errors.New("list denied")
+		},
+	}).Build()
+	ctx, logged := captureLog()
+
+	got := listRequests(ctx, c, func() client.ObjectList { return &zitiv1.ZitiAppList{} }, func(*zitiv1.ZitiApp) bool { return true })
+	if len(got) != 0 {
+		t.Fatalf("requests on list failure: got %v", got)
+	}
+	if !strings.Contains(logged.String(), "list denied") {
+		t.Fatalf("list failure not logged: %q", logged.String())
+	}
+}
+
+func captureLog() (context.Context, *strings.Builder) {
+	var logged strings.Builder
+	l := funcr.New(func(_, args string) { logged.WriteString(args) }, funcr.Options{})
+	return log.IntoContext(context.Background(), l), &logged
 }

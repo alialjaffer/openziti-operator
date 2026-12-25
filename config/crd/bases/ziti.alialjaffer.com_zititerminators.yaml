@@ -125,6 +125,8 @@ spec:
             - message: service, router, and binding are immutable
               rule: self.service == oldSelf.service && self.router == oldSelf.router
                 && self.binding == oldSelf.binding
+            - message: deletionPolicy is immutable
+              rule: self.deletionPolicy == oldSelf.deletionPolicy
           status:
             description: status defines the observed state of ZitiTerminator
             properties:

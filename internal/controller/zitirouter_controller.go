@@ -230,18 +230,22 @@ func (r *ZitiRouterReconciler) sync(ctx context.Context, rt *zitiv1alpha1.ZitiRo
 	}
 	setCond(&rt.Status.Conditions, rt.Generation, CondSynced, true, "Synced", "", "")
 
-	list, err := zc.List(ctx, ziti.EdgeRouters, tagFilter(rt.UID))
-	if err != nil {
-		return err
+	router, found := set.existing[ziti.EdgeRouters][name]
+	if !found {
+		list, err := zc.List(ctx, ziti.EdgeRouters, tagFilter(rt.UID))
+		if err != nil {
+			return err
+		}
+		if len(list) == 0 {
+			return errors.New("the router is not in Ziti yet")
+		}
+		router = list[0]
 	}
-	if len(list) == 0 {
-		return errors.New("the router is not in Ziti yet")
-	}
-	enrolled, _ := list[0]["isVerified"].(bool)
-	online, _ := list[0]["isOnline"].(bool)
+	enrolled, _ := router["isVerified"].(bool)
+	online, _ := router["isOnline"].(bool)
 	rt.Status.RouterID, rt.Status.ZitiName, rt.Status.Enrolled, rt.Status.Online = id, name, enrolled, online
 
-	report, err := servingReport(ctx, zc, list[0])
+	report, err := servingReport(ctx, zc, router)
 	if err != nil {
 		return err
 	}

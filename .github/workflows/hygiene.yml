@@ -25,7 +25,7 @@ jobs:
   conventions:
     permissions:
       contents: read
-    name: YAML style
+    name: Style
     runs-on: ubuntu-latest
     steps:
       - name: Clone the code
@@ -35,3 +35,6 @@ jobs:
 
       - name: Check YAML style
         run: make yaml-style
+
+      - name: Check for em dashes
+        run: hack/check-dashes.sh

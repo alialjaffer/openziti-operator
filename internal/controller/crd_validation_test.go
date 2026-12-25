@@ -168,6 +168,9 @@ var _ = Describe("CRD validation", func() {
 		Expect(k8sClient.Update(ctx, ok)).To(Succeed())
 		ok.Spec.Router = "other"
 		Expect(k8sClient.Update(ctx, ok)).To(MatchError(ContainSubstring("service, router, and binding are immutable")))
+		ok.Spec.Router = "r"
+		ok.Spec.DeletionPolicy = zitiv1.DeletionPolicyOrphan
+		Expect(k8sClient.Update(ctx, ok)).To(MatchError(ContainSubstring("deletionPolicy is immutable")))
 	})
 
 	It("rejects a ZitiRouter port below 1024", func() {

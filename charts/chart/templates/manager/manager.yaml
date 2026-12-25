@@ -86,6 +86,7 @@ spec:
         - --health-probe-bind-address=:{{ .Values.manager.healthProbe.port }}
         {{- if .Values.webhook.enabled }}
         - --enable-webhook
+        - --webhook-port={{ .Values.webhook.port }}
         - --webhook-cert-path=/etc/webhook/certs
         {{- end }}
         - --ziti-requests-per-second={{ .Values.operator.zitiRequestsPerSecond }}

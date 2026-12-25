@@ -3,6 +3,8 @@
 package controller
 
 import (
+	"context"
+	"errors"
 	"testing"
 
 	appsv1 "k8s.io/api/apps/v1"
@@ -14,6 +16,7 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	zitiv1 "github.com/aliAljaffer/openziti-operator/api/v1alpha1"
 	"github.com/aliAljaffer/openziti-operator/internal/desired"
@@ -126,6 +129,26 @@ func TestPortForwardRemovesItsWorkloadWhenIdentityStopsBeingReady(t *testing.T) 
 	var dep appsv1.Deployment
 	if err := e.k.Get(t.Context(), types.NamespacedName{Namespace: "team-a", Name: "billing"}, &dep); err == nil {
 		t.Error("proxy Deployment must stop when identity is not ready")
+	}
+}
+
+func TestPortForwardKeepsProxyWhenSecretReadFails(t *testing.T) {
+	e := setupPortForward(t, true)
+	e.reconcile(t)
+	e.r.Client = interceptor.NewClient(e.k.(client.WithWatch), interceptor.Funcs{
+		Get: func(ctx context.Context, c client.WithWatch, key client.ObjectKey, obj client.Object, opts ...client.GetOption) error {
+			if _, ok := obj.(*corev1.Secret); ok {
+				return errors.New("apiserver timeout")
+			}
+			return c.Get(ctx, key, obj, opts...)
+		},
+	})
+	if _, err := e.r.Reconcile(t.Context(), ctrl.Request{NamespacedName: e.key}); err == nil {
+		t.Error("a failed secret read must requeue the reconcile")
+	}
+	var dep appsv1.Deployment
+	if err := e.k.Get(t.Context(), types.NamespacedName{Namespace: "team-a", Name: "billing"}, &dep); err != nil {
+		t.Errorf("transient secret read error removed the proxy Deployment: %v", err)
 	}
 }
 

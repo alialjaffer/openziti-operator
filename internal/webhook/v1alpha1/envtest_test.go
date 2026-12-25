@@ -42,6 +42,10 @@ var (
 
 func TestWebhookServer(t *testing.T) {
 	if envtestAssetsDir() == "" {
+		// make test sets this so missing binaries fail the build instead of skipping silently.
+		if os.Getenv("ZITI_REQUIRE_ENVTEST") != "" {
+			t.Fatal("envtest binaries are not installed; run make setup-envtest")
+		}
 		t.Skip("envtest binaries are not installed; run make test")
 	}
 	RegisterFailHandler(Fail)

@@ -4,6 +4,7 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -17,6 +18,7 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	zitiv1 "github.com/aliAljaffer/openziti-operator/api/v1alpha1"
 	"github.com/aliAljaffer/openziti-operator/internal/desired"
@@ -69,6 +71,31 @@ func (e *ingressEnv) event() string {
 		return ev
 	default:
 		return ""
+	}
+}
+
+func TestIngressLogsServiceEventListFailure(t *testing.T) {
+	scheme := runtime.NewScheme()
+	if err := corev1.AddToScheme(scheme); err != nil {
+		t.Fatal(err)
+	}
+	if err := networkingv1.AddToScheme(scheme); err != nil {
+		t.Fatal(err)
+	}
+	c := fake.NewClientBuilder().WithScheme(scheme).WithInterceptorFuncs(interceptor.Funcs{
+		List: func(context.Context, client.WithWatch, client.ObjectList, ...client.ListOption) error {
+			return errors.New("list denied")
+		},
+	}).Build()
+	r := &IngressReconciler{Client: c}
+	ctx, logged := captureLog()
+	svc := &corev1.Service{Name: "web", Namespace: "default"}
+
+	if got := r.ingressesForService(ctx, svc); len(got) != 0 {
+		t.Fatalf("requests on list failure: got %v", got)
+	}
+	if !strings.Contains(logged.String(), "list denied") {
+		t.Fatalf("list failure not logged: %q", logged.String())
 	}
 }
 

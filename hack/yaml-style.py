@@ -192,7 +192,7 @@ def targets(paths):
         for arg in paths:
             path = pathlib.Path(arg)
             if path.is_dir():
-                found.extend(targets([str(p) for p in sorted(path.rglob("*")) if p.is_file()]))
+                found.extend(targets([str(p) for p in sorted(path.rglob("*")) if p.is_file() and p.suffix in (".yaml", ".yml", ".md")]))
             elif path.is_file():
                 found.append((path, path.suffix == ".md"))
         return found

@@ -31,23 +31,20 @@ The operator also turns an annotated `Ingress` or `Service` into a `ZitiApp` (`i
 
 ## Commands
 
-| Task | Command |
-|---|---|
-| Regenerate CRDs, RBAC, deepcopy | `make manifests generate` |
-| Copy CRDs into the chart | `make chart-sync` |
-| Regenerate the reference docs | `make docs` (`make docs-check` fails when stale) |
-| YAML block style in docs and samples | `make yaml-style` (`yaml-style-fix` to repair) |
-| Unit and envtest tests | `make test` (about 40 seconds, run it in the background) |
-| Chart checks | `hack/test-chart.sh` |
-| Integration tests (real Ziti controller) | see the `run-e2e` skill |
+Run `make help` for every target. Non-obvious ones:
+
+- After an API type change, run `make manifests generate docs chart-sync`, then commit the output. `make docs-check` fails when `docs/reference` is stale.
+- `make chart-check` runs `hack/test-chart.sh`. It needs helm and yq.
+- Integration tests against a real Ziti controller: see the `run-e2e` skill.
+- Run `make test` in the background.
 
 ## Rules
 
-- Never edit generated files: `config/crd/bases/*`, `config/rbac/role.yaml`, `zz_generated.*`, `docs/reference/*`, `charts/chart/templates/crd/*`. Change the source and regenerate.
+- Change the source, then run `make manifests generate docs chart-sync`. CI fails on stale generated files.
 - Never remove `+kubebuilder:scaffold:*` markers. Scaffold new kinds with `kubebuilder create api`.
 - The operator owns only entities that carry the tag `ziti-operator-uid`. Never update or delete anything else.
 - No internal names, hosts, IDs, or addresses in code, tests, docs, or samples. Run `hack/check-hygiene.sh <private-patterns-file>` before you push.
 - Never write to the live Ziti network. Use a local controller.
-- Commit messages: one line, `git commit -s`, no co-author line. No em-dashes anywhere. Comments only for non-obvious reasons.
-- `PLAN.md`, `ELEMENTARY_PLAN.md`, `PROGRESS.md`, `AGENTS.md`, `CURRENT_STATE.md` stay local. Update `PROGRESS.md` when you finish a step.
+- Commit messages: one line, `git commit -s`, no co-author line. Comments only for non-obvious reasons.
+- Update `PROGRESS.md` when you finish a step. It stays local.
 - Keep each tool call under 30 seconds. Run long commands in the background.

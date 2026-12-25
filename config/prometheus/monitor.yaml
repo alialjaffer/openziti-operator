@@ -15,11 +15,11 @@ spec:
       scheme: https
       bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
       tlsConfig:
-        # TODO(user): The option insecureSkipVerify: true is not recommended for production since it disables
-        # certificate verification, exposing the system to potential man-in-the-middle attacks.
-        # For production environments, it is recommended to use cert-manager for automatic TLS certificate management.
-        # To apply this configuration, enable cert-manager and use the patch located at config/prometheus/servicemonitor_tls_patch.yaml,
-        # which securely references the certificate from the 'metrics-server-cert' secret.
+        # Certificate verification is disabled by default so the ServiceMonitor works without
+        # provisioning a TLS Secret. To verify TLS using the 'metrics-server-cert' Secret,
+        # enable config/prometheus/monitor_tls_patch.yaml together with the manager cert patch
+        # and ServiceMonitor replacements in config/default/kustomization.yaml.
+        # See config/prometheus/kustomization.yaml and docs/operations.md#metrics-tls-with-kustomize.
         insecureSkipVerify: true
   selector:
     matchLabels:

@@ -41,6 +41,40 @@ The chart can ship a `PrometheusRule` and a Grafana dashboard for these metrics:
 
 Both need prometheus-operator, or kube-prometheus-stack with its dashboard sidecar.
 
+### Metrics TLS with kustomize
+
+When you install with kustomize instead of Helm, the `ServiceMonitor` leaves `insecureSkipVerify: true`
+by default, and `config/prometheus/monitor_tls_patch.yaml` stays optional. This repository does not
+ship `config/certmanager`.
+
+To enable TLS verification for Prometheus scraping:
+
+1. Create a TLS Secret named `metrics-server-cert` in the operator namespace
+   (`ziti-operator-system` by default) with keys `ca.crt`, `tls.crt`, and `tls.key`, using
+   cert-manager or another issuer. The certificate must be valid for the metrics Service DNS name:
+   `ziti-operator-controller-manager-metrics-service.ziti-operator-system.svc`
+   (adjust if you change `namePrefix` or `namespace` in `config/default/kustomization.yaml`).
+2. In `config/prometheus/kustomization.yaml`, uncomment `patches:` and the `monitor_tls_patch.yaml`
+   entry under `[PROMETHEUS-WITH-CERTS]`.
+3. In `config/default/kustomization.yaml`:
+   - Uncomment `- ../prometheus` under `resources`.
+   - Uncomment `- path: cert_metrics_manager_patch.yaml` (and its `target:`) under
+     `[METRICS-WITH-CERTS]` so the manager mounts `metrics-server-cert` and passes
+     `--metrics-cert-path=/tmp/k8s-metrics-server/metrics-certs`.
+   - Uncomment `replacements:` and the two `controller-manager-metrics-service` replacement blocks
+     under `[CERTMANAGER]` (at minimum their `ServiceMonitor` targets for
+     `spec.endpoints.0.tlsConfig.serverName`). Without these replacements, `serverName` stays set
+     to the literal `SERVICE_NAME.SERVICE_NAMESPACE.svc` and TLS verification fails.
+4. Check the rendered manifests before applying:
+
+   ```sh
+   kubectl kustomize config/default
+   ```
+
+   Confirm that the manager Deployment has `--metrics-cert-path=/tmp/k8s-metrics-server/metrics-certs`
+   and that the `ServiceMonitor` has `insecureSkipVerify: false` and the real `serverName`
+   (not `SERVICE_NAME.SERVICE_NAMESPACE.svc`).
+
 ## Import, export, and access review
 
 `manager export` writes the whole control-plane configuration as CR manifests, with `Observe` as the
