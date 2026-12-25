@@ -48,6 +48,6 @@ The operator also turns an annotated `Ingress` or `Service` into a `ZitiApp` (`i
 - The operator owns only entities that carry the tag `ziti-operator-uid`. Never update or delete anything else.
 - No internal names, hosts, IDs, or addresses in code, tests, docs, or samples. Run `hack/check-hygiene.sh <private-patterns-file>` before you push.
 - Never write to the live Ziti network. Use a local controller.
-- Commit messages: one line, `git commit -s`, no co-author line. No em-dashes anywhere. Comments only for non-obvious reasons.
+- Commit messages: one line, `git commit -s`, no co-author line. Comments only for non-obvious reasons.
 - `PLAN.md`, `ELEMENTARY_PLAN.md`, `PROGRESS.md`, `AGENTS.md`, `CURRENT_STATE.md` stay local. Update `PROGRESS.md` when you finish a step.
 - Keep each tool call under 30 seconds. Run long commands in the background.
