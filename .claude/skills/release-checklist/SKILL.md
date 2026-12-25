@@ -27,4 +27,3 @@ description: Use when you prepare a release or a public push of this operator. L
 ## Never
 
 - Do not push, tag, or publish without the owner asking.
-- Do not include `CURRENT_STATE.md` or `*.private.yaml`. The hygiene check fails on them.
