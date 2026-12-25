@@ -123,8 +123,10 @@ func (r *ZitiPortForwardReconciler) sync(ctx context.Context, pf *zitiv1.ZitiPor
 		return &specError{"SecretNamespaceNotAllowed", fmt.Sprintf("the operator may not read Secrets in namespace %q, add it to rbac.secretNamespaces (--secret-namespaces)", pf.Namespace)}
 	}
 	var secret corev1.Secret
-	if err := r.Get(ctx, types.NamespacedName{Namespace: pf.Namespace, Name: secretName}, &secret); err != nil ||
-		len(secret.Data[SecretKeyIdentity]) == 0 || !meta.IsStatusConditionTrue(identity.Status.Conditions, CondReady) {
+	if err := r.Get(ctx, types.NamespacedName{Namespace: pf.Namespace, Name: secretName}, &secret); err != nil && !apierrors.IsNotFound(err) {
+		return err
+	}
+	if len(secret.Data[SecretKeyIdentity]) == 0 || !meta.IsStatusConditionTrue(identity.Status.Conditions, CondReady) {
 		pf.Status.DeploymentName = ""
 		setCond(&pf.Status.Conditions, pf.Generation, CondPortForwardIdentity, false, "IdentityReady", "IdentityNotEnrolled", "the identity has no enrolled identity.json yet")
 		setCond(&pf.Status.Conditions, pf.Generation, CondPortForwardWorkload, false, "", "IdentityNotEnrolled", "the proxy is stopped until the identity is enrolled")
