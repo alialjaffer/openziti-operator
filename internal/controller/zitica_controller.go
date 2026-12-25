@@ -218,9 +218,11 @@ func (r *ZitiCAReconciler) sync(ctx context.Context, ca *zitiv1alpha1.ZitiCA, co
 	}
 	setCond(&ca.Status.Conditions, ca.Generation, CondSynced, true, "Synced", "", "")
 
-	entity, err := r.fetch(ctx, zc, ca.UID)
-	if err != nil {
-		return err
+	entity, found := set.existing[ziti.CertificateAuthorities][name]
+	if !found {
+		if entity, err = r.fetch(ctx, zc, ca.UID); err != nil {
+			return err
+		}
 	}
 	verifyErr := error(nil)
 	pending := ""
