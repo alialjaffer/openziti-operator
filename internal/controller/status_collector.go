@@ -10,6 +10,7 @@ import (
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	zitiv1 "github.com/aliAljaffer/openziti-operator/api/v1alpha1"
 )
@@ -117,11 +118,13 @@ func (c *StatusCollector) Collect(ch chan<- prometheus.Metric) {
 // type and reads its status, because the kinds share no conditions method.
 func collectConditions[T client.Object](ctx context.Context, reader client.Reader, count map[[3]string]float64, kind string,
 	list client.ObjectList, conditions func(T) []metav1.Condition, extra func(T)) {
-	if reader.List(ctx, list) != nil {
+	if err := reader.List(ctx, list); err != nil {
+		log.FromContext(ctx).Error(err, "Could not list resources for status metrics, their series are missing", "kind", kind)
 		return
 	}
 	items, err := apimeta.ExtractList(list)
 	if err != nil {
+		log.FromContext(ctx).Error(err, "Could not read the listed resources for status metrics, their series are missing", "kind", kind)
 		return
 	}
 	for _, raw := range items {
