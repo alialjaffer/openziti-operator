@@ -31,15 +31,12 @@ The operator also turns an annotated `Ingress` or `Service` into a `ZitiApp` (`i
 
 ## Commands
 
-| Task | Command |
-|---|---|
-| Regenerate CRDs, RBAC, deepcopy | `make manifests generate` |
-| Copy CRDs into the chart | `make chart-sync` |
-| Regenerate the reference docs | `make docs` (`make docs-check` fails when stale) |
-| YAML block style in docs and samples | `make yaml-style` (`yaml-style-fix` to repair) |
-| Unit and envtest tests | `make test` (about 40 seconds, run it in the background) |
-| Chart checks | `hack/test-chart.sh` |
-| Integration tests (real Ziti controller) | see the `run-e2e` skill |
+Run `make help` for every target. Non-obvious ones:
+
+- After an API type change, run `make manifests generate docs chart-sync`, then commit the output. `make docs-check` fails when `docs/reference` is stale.
+- `make chart-check` runs `hack/test-chart.sh`. It needs helm and yq.
+- Integration tests against a real Ziti controller: see the `run-e2e` skill.
+- Run `make test` in the background.
 
 ## Rules
 
