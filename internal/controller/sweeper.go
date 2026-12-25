@@ -104,17 +104,19 @@ func (s *OrphanSweeper) Sweep(ctx context.Context, conn *zitiv1.ZitiConnection) 
 
 	for _, kind := range sweepKinds {
 		orphans := 0
+		var reported []string
 		for _, e := range found[kind] {
 			uid, _ := e.Tags()[desired.TagUID].(string)
 			if live[types.UID(uid)] {
 				continue
 			}
 			orphans++
-			ref := fmt.Sprintf("%s/%s/%s", e.Tags()[desired.TagKind], e.Tags()[desired.TagNamespace], e.Tags()[desired.TagName])
-			log.Info("Found orphaned entity", "kind", kind, "name", e.Name(), "id", e.ID(), "owner", ref, "policy", s.Policy)
 			if s.Policy != OrphanDelete {
+				reported = append(reported, e.Name())
 				continue
 			}
+			ref := fmt.Sprintf("%s/%s/%s", e.Tags()[desired.TagKind], e.Tags()[desired.TagNamespace], e.Tags()[desired.TagName])
+			log.Info("Found orphaned entity", "kind", kind, "name", e.Name(), "id", e.ID(), "owner", ref, "policy", s.Policy)
 			if isAdopted(e) {
 				err = patchTags(ctx, zc, kind, e)
 			} else {
@@ -124,6 +126,9 @@ func (s *OrphanSweeper) Sweep(ctx context.Context, conn *zitiv1.ZitiConnection) 
 				return err
 			}
 			log.Info("Removed orphaned entity", "kind", kind, "name", e.Name(), "adopted", isAdopted(e))
+		}
+		if len(reported) > 0 {
+			log.Info("Found orphaned entities", "kind", kind, "count", len(reported), "names", reported, "policy", s.Policy)
 		}
 		metrics.ManagedEntities.WithLabelValues(string(kind)).Set(float64(len(found[kind])))
 		metrics.Orphans.WithLabelValues(string(kind)).Set(float64(orphans))
