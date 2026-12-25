@@ -102,6 +102,7 @@ func (r *ZitiIdentityReconciler) Reconcile(ctx context.Context, req ctrl.Request
 	}
 
 	before := id.Status.DeepCopy()
+	var listed ziti.Entity
 	conn, zc, err := connect(ctx, r.Client, r.Clients, id.Spec.ConnectionRef)
 	if err == nil {
 		err = namespaceAllowed(ctx, r.Client, conn, id.Namespace)
@@ -117,11 +118,11 @@ func (r *ZitiIdentityReconciler) Reconcile(ctx context.Context, req ctrl.Request
 		err = r.mergeGroupAttributes(ctx, effective)
 	}
 	if err == nil {
-		err = r.sync(ctx, effective, conn, zc)
+		err = r.sync(ctx, effective, conn, zc, &listed)
 	}
 	id.Status = effective.Status
 	if err == nil && id.Status.ZitiID != "" {
-		err = r.applyDisabled(ctx, &id, zc)
+		err = r.applyDisabled(ctx, &id, zc, listed)
 	}
 	if err == nil && id.Status.ZitiID != "" {
 		r.observeSessions(ctx, &id, zc)
@@ -334,18 +335,21 @@ func (r *ZitiIdentityReconciler) mergeGroupAttributes(ctx context.Context, id *z
 	return nil
 }
 
-func (r *ZitiIdentityReconciler) applyDisabled(ctx context.Context, id *zitiv1alpha1.ZitiIdentity, zc ziti.Client) error {
+func (r *ZitiIdentityReconciler) applyDisabled(ctx context.Context, id *zitiv1alpha1.ZitiIdentity, zc ziti.Client, listed ziti.Entity) error {
 	if id.Spec.ManagementPolicy == zitiv1alpha1.ManagementObserve {
 		return nil
 	}
-	existing, err := zc.List(ctx, ziti.Identities, tagFilter(id.UID))
-	if err != nil {
-		return err
+	if listed == nil {
+		existing, err := zc.List(ctx, ziti.Identities, tagFilter(id.UID))
+		if err != nil {
+			return err
+		}
+		if len(existing) == 0 {
+			return nil
+		}
+		listed = existing[0]
 	}
-	if len(existing) == 0 {
-		return nil
-	}
-	current, _ := existing[0]["disabled"].(bool)
+	current, _ := listed["disabled"].(bool)
 	want, minutes := id.Spec.Disabled, int64(0)
 	if want && id.Spec.DisabledUntil != nil {
 		left := time.Until(id.Spec.DisabledUntil.Time)
@@ -380,7 +384,7 @@ func (r *ZitiIdentityReconciler) applyDisabled(ctx context.Context, id *zitiv1al
 }
 
 //nolint:gocyclo // one branch per enrollment mode and management policy, split when it grows
-func (r *ZitiIdentityReconciler) sync(ctx context.Context, id *zitiv1alpha1.ZitiIdentity, conn *zitiv1alpha1.ZitiConnection, zc ziti.Client) error {
+func (r *ZitiIdentityReconciler) sync(ctx context.Context, id *zitiv1alpha1.ZitiIdentity, conn *zitiv1alpha1.ZitiConnection, zc ziti.Client, listed *ziti.Entity) error {
 	name := desired.IdentityName(id, conn)
 	if err := desired.CheckName(name); err != nil {
 		return &specError{"InvalidSpec", err.Error()}
@@ -438,6 +442,8 @@ func (r *ZitiIdentityReconciler) sync(ctx context.Context, id *zitiv1alpha1.Ziti
 				return err
 			}
 			r.Recorder.Eventf(id, "Normal", "Updated", "updated identity %s", name)
+		} else {
+			*listed = zid
 		}
 	case mode == zitiv1alpha1.ManagementManage || mode == "":
 		clash, err := zc.List(ctx, ziti.Identities, fmt.Sprintf(`name="%s"`, name))

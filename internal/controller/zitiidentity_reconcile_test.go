@@ -818,3 +818,36 @@ func TestIdentityAdoptOperatorEnrolledNeverDeletesEnrolledIdentity(t *testing.T)
 		t.Error("must not create a Secret")
 	}
 }
+
+func TestIdentitySteadyReconcileListsIdentitiesOnce(t *testing.T) {
+	e := setupIdentity(t)
+	e.reconcile(t)
+
+	e.zc.Calls = nil
+	e.reconcile(t)
+	lists := 0
+	for _, c := range e.zc.Calls {
+		if c == "list identities" {
+			lists++
+		}
+	}
+	if lists != 1 {
+		t.Errorf("steady reconcile listed identities %d times, want 1; calls = %v", lists, e.zc.Calls)
+	}
+}
+
+func TestIdentityDisableAppliesAfterSteadyReconcile(t *testing.T) {
+	e := setupIdentity(t)
+	e.reconcile(t)
+
+	z := e.get(t)
+	z.Spec.Disabled = true
+	if err := e.k.Update(t.Context(), z); err != nil {
+		t.Fatal(err)
+	}
+	e.zc.Calls = nil
+	e.reconcile(t)
+	if got := e.identity()["disabled"]; got != true {
+		t.Errorf("disabled = %v, want true; calls = %v", got, e.zc.Calls)
+	}
+}
