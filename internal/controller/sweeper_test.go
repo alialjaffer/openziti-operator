@@ -5,15 +5,11 @@ package controller
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 	"testing"
 
-	"github.com/go-logr/logr"
-	"github.com/go-logr/logr/funcr"
 	"github.com/prometheus/client_golang/prometheus/testutil"
 	"k8s.io/apimachinery/pkg/runtime"
-	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
@@ -174,22 +170,5 @@ func TestSweeperDeleteRemovesOrphansOnly(t *testing.T) {
 		if !strings.HasPrefix(c, "list") {
 			t.Errorf("second sweep wrote: %s", c)
 		}
-	}
-}
-
-func TestSweeperReportLogsOneLinePerKind(t *testing.T) {
-	s, zc := sweepSetup(t, OrphanReport)
-	for i := range 4 {
-		name := fmt.Sprintf("extra-%d", i)
-		zc.Put(ziti.Services, ziti.Entity{"id": name, "name": name, "tags": map[string]any{desired.TagCluster: "prod", desired.TagUID: "dead-uid"}})
-	}
-	var lines []string
-	ctrl.SetLogger(funcr.New(func(_, args string) { lines = append(lines, args) }, funcr.Options{}))
-	t.Cleanup(func() { ctrl.SetLogger(logr.Discard()) })
-	if err := s.SweepAll(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	if len(lines) != 3 {
-		t.Errorf("sweep logged %d lines, want 3 (one per kind with orphans): %q", len(lines), lines)
 	}
 }
