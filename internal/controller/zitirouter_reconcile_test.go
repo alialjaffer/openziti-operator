@@ -863,3 +863,19 @@ func TestRouterBundleServiceTypeFollowsPortable(t *testing.T) {
 		t.Errorf("router.yaml did not honor portable.serviceType:\n%s", got)
 	}
 }
+
+func TestRouterSyncListsEdgeRoutersOnceWhenItMatchesTheRouter(t *testing.T) {
+	e := setupRouter(t, nil)
+	e.reconcile(t)
+	e.zc.Calls = nil
+	e.reconcile(t)
+	n := 0
+	for _, c := range e.zc.Calls {
+		if c == "list edge-routers" {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("edge router lists on a steady reconcile = %d, want 1; calls = %v", n, e.zc.Calls)
+	}
+}
