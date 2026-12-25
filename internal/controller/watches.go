@@ -11,6 +11,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
+	"sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
@@ -39,6 +40,7 @@ func watchDeps[T client.Object](b *builder.Builder, c client.Client, newList fun
 func listRequests[T client.Object](ctx context.Context, c client.Reader, newList func() client.ObjectList, keep func(T) bool, opts ...client.ListOption) []reconcile.Request {
 	l := newList()
 	if err := c.List(ctx, l, opts...); err != nil {
+		log.FromContext(ctx).Error(err, "Could not list dependents to re-queue, they wait for the next resync")
 		return nil
 	}
 	var out []reconcile.Request
