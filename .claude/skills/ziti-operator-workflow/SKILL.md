@@ -43,7 +43,7 @@ The operator also turns an annotated `Ingress` or `Service` into a `ZitiApp` (`i
 
 ## Rules
 
-- Never edit generated files: `config/crd/bases/*`, `config/rbac/role.yaml`, `zz_generated.*`, `docs/reference/*`, `charts/chart/templates/crd/*`. Change the source and regenerate.
+- Change the source, then run `make manifests generate docs chart-sync`. CI fails on stale generated files.
 - Never remove `+kubebuilder:scaffold:*` markers. Scaffold new kinds with `kubebuilder create api`.
 - The operator owns only entities that carry the tag `ziti-operator-uid`. Never update or delete anything else.
 - No internal names, hosts, IDs, or addresses in code, tests, docs, or samples. Run `hack/check-hygiene.sh <private-patterns-file>` before you push.

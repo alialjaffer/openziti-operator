@@ -113,6 +113,7 @@ lint-config: golangci-lint ## Verify golangci-lint linter configuration
 
 .PHONY: check
 check: lint test docs-check yaml-style chart-check ## Run the local checks CI runs.
+	git diff --exit-code
 
 .PHONY: chart-check
 chart-check: ## Render the chart and check values and CRD sync. Needs helm and yq.

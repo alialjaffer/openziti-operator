@@ -27,6 +27,9 @@ jobs:
           go mod tidy -diff
           make test
 
+      - name: Fail when generated files are stale
+        run: git diff --exit-code
+
       - name: Check generated docs
         run: |
           make docs-check
