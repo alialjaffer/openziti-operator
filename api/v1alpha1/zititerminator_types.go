@@ -25,6 +25,7 @@ import (
 // Most apps do not need it, because the host config of a ZitiApp lets the hosting router create terminators itself.
 // Use it for a fixed route, for example a service that a router reaches at one address.
 // +kubebuilder:validation:XValidation:rule="self.service == oldSelf.service && self.router == oldSelf.router && self.binding == oldSelf.binding",message="service, router, and binding are immutable"
+// +kubebuilder:validation:XValidation:rule="self.deletionPolicy == oldSelf.deletionPolicy",message="deletionPolicy is immutable"
 type ZitiTerminatorSpec struct {
 	// connectionRef is the name of the ZitiConnection to use. It defaults to "default".
 	// +kubebuilder:default=default
