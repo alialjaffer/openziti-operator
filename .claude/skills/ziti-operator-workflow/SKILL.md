@@ -49,5 +49,5 @@ The operator also turns an annotated `Ingress` or `Service` into a `ZitiApp` (`i
 - No internal names, hosts, IDs, or addresses in code, tests, docs, or samples. Run `hack/check-hygiene.sh <private-patterns-file>` before you push.
 - Never write to the live Ziti network. Use a local controller.
 - Commit messages: one line, `git commit -s`, no co-author line. Comments only for non-obvious reasons.
-- `PLAN.md`, `ELEMENTARY_PLAN.md`, `PROGRESS.md`, `AGENTS.md`, `CURRENT_STATE.md` stay local. Update `PROGRESS.md` when you finish a step.
+- Update `PROGRESS.md` when you finish a step. It stays local.
 - Keep each tool call under 30 seconds. Run long commands in the background.
