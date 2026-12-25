@@ -94,6 +94,11 @@ func TestSpikeTaggedConfigLifecycle(t *testing.T) {
 		t.Fatalf("filter by tag: got %d, err %v", len(got), err)
 	}
 
+	// Controller v2.0.4 rejects tag keys with digits, dots, or slashes in filters.
+	if _, err := listConfigs(c, `tags.k8s.openziti.io/uid="x"`); err == nil {
+		t.Error("dotted tag key filter now parses; flat keys may no longer be needed")
+	}
+
 	if _, err := c.Config.DeleteConfig(&config.DeleteConfigParams{ID: id, Context: t.Context()}, nil); err != nil {
 		t.Fatalf("delete: %v", err)
 	}
