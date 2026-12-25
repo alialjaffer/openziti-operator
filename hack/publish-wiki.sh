@@ -15,9 +15,9 @@ if [ -z "$url" ]; then
 fi
 
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
-git clone --quiet "$url" "$work/wiki"
 pages=$(mktemp -d)
+trap 'rm -rf "$work" "$pages"' EXIT
+git clone --quiet "$url" "$work/wiki"
 hack/gen-wiki.py "$pages"
 
 find "$work/wiki" -maxdepth 1 -name '*.md' -delete
